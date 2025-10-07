@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>网络检测工具</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+</head>
+<body>
+    <div class="container">
+        <h1>网络检测工具</h1>
+        <p class="description">
+            点击下方按钮检测您的网络连接状况<br>
+            检测结果将显示网络配置和连通性信息
+        </p>
+        
+        <button id="detectBtn" class="detect-button" type="button" aria-describedby="loadingText">
+            开始检测
+        </button>
+        
+        <div id="loading" class="loading">
+            <div class="spinner" role="status" aria-label="检测中"></div>
+            <p id="loadingText">正在检测网络状况，请稍候...</p>
+        </div>
+        
+        <div id="results" class="results" role="region" aria-label="检测结果">
+            <!-- 检测结果将在这里显示 -->
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

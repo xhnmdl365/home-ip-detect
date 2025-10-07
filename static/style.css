@@ -1,0 +1,434 @@
+/* 网络检测应用样式 - 移动端优先设计 */
+
+/* 基础重置和字体设置 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Hiragino Sans GB', Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* 主容器 - 移动端优先 */
+.container {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    padding: 30px 20px;
+    text-align: center;
+    width: 100%;
+    max-width: 400px;
+    position: relative;
+}
+
+/* 标题样式 - 大字体 */
+h1 {
+    color: #2c3e50;
+    font-size: 2.2em;
+    margin-bottom: 20px;
+    font-weight: 400;
+    letter-spacing: 1px;
+}
+
+/* 描述文字 */
+.description {
+    color: #5a6c7d;
+    font-size: 1.1em;
+    margin-bottom: 30px;
+    line-height: 1.8;
+}
+
+/* 检测按钮 - 大按钮设计 */
+.detect-button {
+    background: linear-gradient(45deg, #4CAF50, #45a049);
+    color: white;
+    border: none;
+    padding: 18px 35px;
+    font-size: 1.4em;
+    font-weight: 500;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    min-width: 180px;
+    width: 100%;
+    max-width: 280px;
+    position: relative;
+    overflow: hidden;
+}
+
+.detect-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+.detect-button:hover::before {
+    left: 100%;
+}
+
+.detect-button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+}
+
+.detect-button:active {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+}
+
+.detect-button:disabled {
+    background: linear-gradient(45deg, #bdc3c7, #95a5a6);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.detect-button:disabled::before {
+    display: none;
+}
+
+/* 加载状态 */
+.loading {
+    display: none;
+    margin-top: 25px;
+    animation: fadeIn 0.3s ease-in;
+}
+
+.loading p {
+    color: #5a6c7d;
+    font-size: 1em;
+    margin-top: 15px;
+}
+
+/* 加载动画 - 改进的旋转器 */
+.spinner {
+    border: 3px solid #ecf0f1;
+    border-top: 3px solid #3498db;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 结果显示区域 */
+.results {
+    display: none;
+    margin-top: 25px;
+    text-align: left;
+    background: #f8f9fa;
+    border-radius: 15px;
+    padding: 20px;
+    animation: slideUp 0.4s ease-out;
+}
+
+@keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 结果项目样式 */
+.result-item {
+    margin-bottom: 15px;
+    padding: 15px;
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: transform 0.2s ease;
+}
+
+.result-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.result-item:last-child {
+    margin-bottom: 0;
+}
+
+/* 状态指示器 */
+.result-item.success {
+    border-left: 4px solid #27ae60;
+}
+
+.result-item.error {
+    border-left: 4px solid #e74c3c;
+}
+
+.result-item.warning {
+    border-left: 4px solid #f39c12;
+}
+
+.result-label {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 8px;
+    font-size: 1em;
+}
+
+.result-value {
+    color: #5a6c7d;
+    font-size: 0.9em;
+    line-height: 1.6;
+}
+
+/* 状态图标 */
+.status-icon {
+    display: inline-block;
+    margin-right: 5px;
+    font-size: 1.1em;
+}
+
+/* 平板设备适配 */
+@media (min-width: 481px) and (max-width: 768px) {
+    .container {
+        max-width: 500px;
+        padding: 35px 30px;
+    }
+    
+    h1 {
+        font-size: 2.4em;
+    }
+    
+    .detect-button {
+        font-size: 1.5em;
+        padding: 20px 40px;
+    }
+}
+
+/* 桌面设备适配 */
+@media (min-width: 769px) {
+    body {
+        padding: 20px;
+    }
+    
+    .container {
+        max-width: 600px;
+        padding: 40px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    }
+    
+    h1 {
+        font-size: 2.6em;
+        margin-bottom: 25px;
+    }
+    
+    .description {
+        font-size: 1.2em;
+        margin-bottom: 35px;
+    }
+    
+    .detect-button {
+        font-size: 1.6em;
+        padding: 22px 45px;
+        max-width: 320px;
+    }
+    
+    .results {
+        margin-top: 30px;
+    }
+}
+
+/* 大屏幕优化 */
+@media (min-width: 1200px) {
+    .container {
+        max-width: 650px;
+    }
+}
+
+/* 高分辨率屏幕优化 */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .spinner {
+        border-width: 2px;
+    }
+    
+    .result-item {
+        box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+}
+
+/* 触摸设备优化 */
+@media (hover: none) and (pointer: coarse) {
+    .detect-button:hover {
+        transform: none;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+    
+    .result-item:hover {
+        transform: none;
+    }
+}
+
+/* 深色模式支持 */
+@media (prefers-color-scheme: dark) {
+    body {
+        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    }
+    
+    .container {
+        background: #34495e;
+        color: #ecf0f1;
+    }
+    
+    h1 {
+        color: #ecf0f1;
+    }
+    
+    .description {
+        color: #bdc3c7;
+    }
+    
+    .results {
+        background: #2c3e50;
+    }
+    
+    .result-item {
+        background: #34495e;
+        color: #ecf0f1;
+    }
+    
+    .result-label {
+        color: #ecf0f1;
+    }
+    
+    .result-value {
+        color: #bdc3c7;
+    }
+}
+
+/* 减少动画的用户偏好 */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    .spinner {
+        animation: none;
+        border: 3px solid #3498db;
+    }
+}
+
+/* 打印样式 */
+@media print {
+    body {
+        background: white;
+        color: black;
+    }
+    
+    .container {
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+    
+    .detect-button, .loading {
+        display: none;
+    }
+    
+    .results {
+        display: block !important;
+    }
+}
+/* 进度条样
+式 */
+.progress-bar {
+    width: 100%;
+    height: 4px;
+    background-color: #ecf0f1;
+    border-radius: 2px;
+    margin-top: 15px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3498db, #2980b9);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+    width: 0%;
+}
+
+/* 淡入动画 */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+/* 延迟状态指示器 */
+.latency-excellent { color: #27ae60; }
+.latency-good { color: #f39c12; }
+.latency-fair { color: #e67e22; }
+.latency-poor { color: #e74c3c; }
+
+/* 改进的状态图标 */
+.status-icon {
+    display: inline-block;
+    margin-right: 8px;
+    font-size: 1.1em;
+    vertical-align: middle;
+}
+
+/* 错误状态的特殊样式 */
+.result-item.error .result-label {
+    color: #e74c3c;
+}
+
+.result-item.warning .result-label {
+    color: #f39c12;
+}
+
+/* 键盘焦点样式 */
+.detect-button:focus {
+    outline: 3px solid rgba(76, 175, 80, 0.5);
+    outline-offset: 2px;
+}
+
+/* 无障碍改进 */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* 高对比度模式支持 */
+@media (prefers-contrast: high) {
+    .detect-button {
+        border: 2px solid #000;
+    }
+    
+    .result-item {
+        border: 1px solid #000;
+    }
+}

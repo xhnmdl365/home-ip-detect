@@ -1,0 +1,59 @@
+# Systemd 服务配置文件 - 网络检测应用
+# Systemd service configuration for Network Detection App
+#
+# 安装说明 / Installation Instructions:
+# 1. 复制此文件到 /etc/systemd/system/network-detection-app.service
+# 2. 修改 WorkingDirectory 和 ExecStart 路径为实际部署路径
+# 3. 运行: sudo systemctl daemon-reload
+# 4. 启用服务: sudo systemctl enable network-detection-app.service
+# 5. 启动服务: sudo systemctl start network-detection-app.service
+
+[Unit]
+Description=Network Detection App - 网络检测应用
+Documentation=https://github.com/your-repo/network-detection-app
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+
+# 工作目录 - 需要修改为实际部署路径
+WorkingDirectory=/opt/network-detection-app
+
+# 用户配置 - 建议使用专用用户
+User=root
+Group=docker
+
+# 环境变量
+Environment=COMPOSE_PROJECT_NAME=network-detection-app
+Environment=DOCKER_BUILDKIT=1
+
+# 启动命令
+ExecStart=/usr/bin/docker-compose up -d --build
+
+# 停止命令
+ExecStop=/usr/bin/docker-compose down
+
+# 重载命令
+ExecReload=/usr/bin/docker-compose restart
+
+# 服务重启配置
+Restart=on-failure
+RestartSec=10s
+
+# 超时配置
+TimeoutStartSec=300
+TimeoutStopSec=60
+
+# 标准输出和错误输出
+StandardOutput=journal
+StandardError=journal
+
+# 安全配置
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

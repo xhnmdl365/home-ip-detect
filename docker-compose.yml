@@ -1,0 +1,116 @@
+# Docker Compose 配置文件 - 网络检测应用
+# Docker Compose configuration for Network Detection App
+
+services:
+  network-detection-app:
+    # 构建配置
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # 支持多架构构建
+      platforms:
+        - linux/amd64
+        - linux/arm64
+    
+    # 镜像名称
+    image: network-detection-app:latest
+    
+    # 容器名称
+    container_name: network-detection-app
+    
+    # 重启策略 - 总是重启（除非手动停止）
+    restart: unless-stopped
+    
+    # 端口映射
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    
+    # 环境变量
+    environment:
+      # 应用配置
+      - PORT=8080
+      - DEBUG=${DEBUG:-false}
+      - DETECTION_TIMEOUT=${DETECTION_TIMEOUT:-30}
+      - FLASK_ENV=production
+      
+      # 安全配置
+      - SECRET_KEY=${SECRET_KEY:-change-this-in-production}
+      
+      # 日志配置
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    
+    # 环境变量文件（可选）
+    env_file:
+      - .env
+    
+    # 网络配置 - 使用host网络模式以便检测本地网络信息
+    network_mode: host
+    
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          # 限制内存使用
+          memory: 256M
+          # 限制CPU使用
+          cpus: '0.5'
+        reservations:
+          # 保留内存
+          memory: 128M
+          # 保留CPU
+          cpus: '0.25'
+    
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8080/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    # 卷挂载（可选 - 用于持久化日志）
+    volumes:
+      # 挂载日志目录（可选）
+      - ./logs:/app/logs:rw
+      # 挂载时区信息
+      - /etc/localtime:/etc/localtime:ro
+    
+    # 安全配置
+    security_opt:
+      - no-new-privileges:true
+    
+    # 用户配置 - 使用非root用户运行
+    user: "1001:1001"
+    
+    # 只读根文件系统（除了挂载的卷）
+    read_only: true
+    
+    # 临时文件系统挂载
+    tmpfs:
+      - /tmp:noexec,nosuid,size=50m
+    
+    # 标签
+    labels:
+      - "app.name=network-detection-app"
+      - "app.version=1.0"
+      - "app.description=网络检测应用"
+      - "maintainer=Network Detection Team"
+
+# 网络配置（如果不使用host模式）
+networks:
+  default:
+    name: network-detection-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# 卷配置
+volumes:
+  app-logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./logs
