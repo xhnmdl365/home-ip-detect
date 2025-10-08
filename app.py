@@ -15,7 +15,12 @@ from datetime import datetime
 from dataclasses import asdict
 from flask import Flask, render_template, jsonify, request, g
 from werkzeug.exceptions import HTTPException
+from dotenv import load_dotenv
 from app.network_detector import NetworkDetector
+from app.telegram_bot import TelegramBot
+
+# 加载环境变量
+load_dotenv()
 
 
 def configure_logging(app):
@@ -94,6 +99,19 @@ def create_app():
     # 初始化网络检测器
     detector = NetworkDetector()
     app.detector = detector
+    
+    # 初始化Telegram Bot
+    telegram_bot = TelegramBot(network_detector=detector)
+    app.telegram_bot = telegram_bot
+    
+    # 启动Telegram Bot（如果配置正确）
+    try:
+        if telegram_bot.start_bot():
+            app.logger.info("Telegram Bot启动成功")
+        else:
+            app.logger.info("Telegram Bot未启动（可能已禁用或配置不完整）")
+    except Exception as e:
+        app.logger.error(f"启动Telegram Bot时出错: {e}")
     
     # 存储检测任务状态的字典
     app.detection_tasks = {}
@@ -425,6 +443,75 @@ def create_app():
                 {'error_details': error_msg},
                 500
             )
+    
+    @app.route('/api/telegram/status', methods=['GET'])
+    def get_telegram_status():
+        """获取Telegram Bot状态"""
+        try:
+            if not hasattr(app, 'telegram_bot') or not app.telegram_bot:
+                return jsonify({
+                    'success': True,
+                    'telegram_enabled': False,
+                    'status': 'disabled',
+                    'message': 'Telegram Bot未初始化',
+                    'timestamp': datetime.now().isoformat()
+                })
+            
+            bot = app.telegram_bot
+            is_running = bot.is_running()
+            
+            return jsonify({
+                'success': True,
+                'telegram_enabled': bot.enabled,
+                'status': 'running' if is_running else 'stopped',
+                'bot_token_configured': bool(bot.bot_token),
+                'chat_id_configured': bool(bot.authorized_chat_id),
+                'message': 'Telegram Bot运行正常' if is_running else 'Telegram Bot未运行',
+                'timestamp': datetime.now().isoformat()
+            })
+            
+        except Exception as e:
+            error_msg = str(e)
+            app.logger.error(f'获取Telegram Bot状态失败: {error_msg}', exc_info=True)
+            return create_standardized_error_response(
+                '获取Telegram状态失败',
+                '无法获取Telegram Bot状态',
+                {'error_details': error_msg},
+                500
+            )
+    
+    # 应用关闭时的清理函数
+    @app.teardown_appcontext
+    def cleanup_resources(error):
+        """清理应用资源"""
+        pass
+    
+    # 注册应用关闭时的清理函数
+    def shutdown_handler():
+        """应用关闭处理器"""
+        try:
+            if hasattr(app, 'telegram_bot') and app.telegram_bot:
+                app.logger.info("正在停止Telegram Bot...")
+                app.telegram_bot.stop_bot()
+                app.logger.info("Telegram Bot已停止")
+        except Exception as e:
+            app.logger.error(f"停止Telegram Bot时出错: {e}")
+    
+    # 注册信号处理器（用于优雅关闭）
+    import signal
+    import atexit
+    
+    def signal_handler(signum, frame):
+        """信号处理器"""
+        app.logger.info(f"收到信号 {signum}，正在关闭应用...")
+        shutdown_handler()
+    
+    # 注册信号处理器
+    signal.signal(signal.SIGTERM, signal_handler)
+    signal.signal(signal.SIGINT, signal_handler)
+    
+    # 注册退出处理器
+    atexit.register(shutdown_handler)
     
     return app
 
