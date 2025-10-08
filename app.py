@@ -494,8 +494,15 @@ def create_app():
                 app.logger.info("正在停止Telegram Bot...")
                 app.telegram_bot.stop_bot()
                 app.logger.info("Telegram Bot已停止")
+            
+            app.logger.info("应用正在关闭...")
+            # 强制退出应用
+            import os
+            os._exit(0)
         except Exception as e:
-            app.logger.error(f"停止Telegram Bot时出错: {e}")
+            app.logger.error(f"停止应用时出错: {e}")
+            import os
+            os._exit(1)
     
     # 注册信号处理器（用于优雅关闭）
     import signal
@@ -504,7 +511,12 @@ def create_app():
     def signal_handler(signum, frame):
         """信号处理器"""
         app.logger.info(f"收到信号 {signum}，正在关闭应用...")
-        shutdown_handler()
+        try:
+            shutdown_handler()
+        except Exception as e:
+            app.logger.error(f"处理信号时出错: {e}")
+            import os
+            os._exit(1)
     
     # 注册信号处理器
     signal.signal(signal.SIGTERM, signal_handler)
