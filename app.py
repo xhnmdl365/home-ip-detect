@@ -18,6 +18,7 @@ from werkzeug.exceptions import HTTPException
 from dotenv import load_dotenv
 from app.network_detector import NetworkDetector
 from app.telegram_bot import TelegramBot
+from app.feishu_ws_bot import FeishuWSBot
 
 # 加载环境变量
 load_dotenv()
@@ -104,14 +105,32 @@ def create_app():
     telegram_bot = TelegramBot(network_detector=detector)
     app.telegram_bot = telegram_bot
     
-    # 启动Telegram Bot（如果配置正确）
-    try:
-        if telegram_bot.start_bot():
-            app.logger.info("Telegram Bot启动成功")
-        else:
-            app.logger.info("Telegram Bot未启动（可能已禁用或配置不完整）")
-    except Exception as e:
-        app.logger.error(f"启动Telegram Bot时出错: {e}")
+    # 初始化并尝试启动 Feishu WS Bot（官方长连接示例），传入 network_detector
+    feishu_ws_bot = FeishuWSBot(network_detector=detector)
+    app.feishu_ws_bot = feishu_ws_bot
+    
+    # 仅在实际运行进程中启动机器人，避免 Flask Debug 热重载父/子进程各启动一次
+    should_start_bots = (not app.config['DEBUG']) or (os.environ.get('WERKZEUG_RUN_MAIN') == 'true')
+    if should_start_bots:
+        # 启动Telegram Bot（如果配置正确）
+        try:
+            if telegram_bot.start_bot():
+                app.logger.info("Telegram Bot启动成功")
+            else:
+                app.logger.info("Telegram Bot未启动（可能已禁用或配置不完整）")
+        except Exception as e:
+            app.logger.error(f"启动Telegram Bot时出错: {e}")
+
+        # 启动 Feishu WS Bot（如果启用且配置完善）
+        try:
+            if feishu_ws_bot.start():
+                app.logger.info("Feishu WS Bot 启动成功")
+            else:
+                app.logger.info("Feishu WS Bot 未启动（可能已禁用或配置不完整）")
+        except Exception as e:
+            app.logger.error(f"启动Feishu WS Bot时出错: {e}")
+    else:
+        app.logger.info("检测到 Flask 调试重载父进程，跳过启动机器人，等待子进程接管...")
     
     # 存储检测任务状态的字典
     app.detection_tasks = {}
@@ -480,6 +499,38 @@ def create_app():
                 500
             )
     
+    @app.route('/api/feishu-ws/status', methods=['GET'])
+    def get_feishu_ws_status():
+        """获取 Feishu WS Bot 状态"""
+        try:
+            if not hasattr(app, 'feishu_ws_bot') or not app.feishu_ws_bot:
+                return jsonify({
+                    'success': True,
+                    'feishu_ws_enabled': False,
+                    'status': 'disabled',
+                    'message': 'Feishu WS Bot未初始化',
+                    'timestamp': datetime.now().isoformat()
+                })
+
+            ws_bot = app.feishu_ws_bot
+            is_running = ws_bot.is_running()
+            return jsonify({
+                'success': True,
+                'feishu_ws_enabled': ws_bot.enabled,
+                'status': 'running' if is_running else 'stopped',
+                'message': 'Feishu WS Bot运行中' if is_running else 'Feishu WS Bot未运行',
+                'timestamp': datetime.now().isoformat()
+            })
+        except Exception as e:
+            error_msg = str(e)
+            app.logger.error(f'获取Feishu WS Bot状态失败: {error_msg}', exc_info=True)
+            return create_standardized_error_response(
+                '获取Feishu WS状态失败',
+                '无法获取Feishu WS Bot状态',
+                {'error_details': error_msg},
+                500
+            )
+    
     # 应用关闭时的清理函数
     @app.teardown_appcontext
     def cleanup_resources(error):
@@ -494,6 +545,11 @@ def create_app():
                 app.logger.info("正在停止Telegram Bot...")
                 app.telegram_bot.stop_bot()
                 app.logger.info("Telegram Bot已停止")
+            
+            if hasattr(app, 'feishu_ws_bot') and app.feishu_ws_bot:
+                app.logger.info("正在停止Feishu WS Bot...")
+                app.feishu_ws_bot.stop()
+                app.logger.info("Feishu WS Bot已停止")
             
             app.logger.info("应用正在关闭...")
             # 强制退出应用

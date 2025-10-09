@@ -5,6 +5,7 @@ import os
 import logging
 import asyncio
 from typing import Optional, Dict, Any
+from app.services.detection_common import run_full_detection, format_status_message
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from telegram.error import TelegramError
@@ -127,13 +128,8 @@ class TelegramBot:
         
         try:
             # 执行网络检测
-            if self.network_detector:
-                detection_result = self.network_detector.detect_all()
-                # 将DetectionResult转换为字典格式
-                result_dict = detection_result.to_dict()
-                formatted_message = self.format_network_status(result_dict)
-            else:
-                formatted_message = "❌ 网络检测模块未初始化"
+            result_dict = run_full_detection(self.network_detector)
+            formatted_message = self.format_network_status(result_dict)
             
             # 更新消息内容
             await status_message.edit_text(formatted_message)
@@ -455,13 +451,3 @@ class TelegramBot:
         """
         return self.running and self.bot_thread and self.bot_thread.is_alive()
 
-
-def main() -> None:
-    """运行Bot的主函数，符合官方例子的模式"""
-    # 这里可以添加一个简单的测试函数
-    # 在实际使用中，Bot会通过TelegramBot类来管理
-    logger.info("Telegram Bot模块已加载")
-
-
-if __name__ == "__main__":
-    main()
